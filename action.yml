@@ -40,7 +40,8 @@ runs:
         fi
 
         echo "grep ${GREP_EXTRA_OPTIONS} -rEho \"${SEARCH_REGEXP}\" ${SEARCH_PATH} | sort -u"
-        urls=$(grep ${GREP_EXTRA_OPTIONS} -rEho "${SEARCH_REGEXP}" ${SEARCH_PATH} | sort -u)
+        # Strip trailing punctuation, which is part of the surrounding text rather than the URL
+        urls=$(grep ${GREP_EXTRA_OPTIONS} -rEho "${SEARCH_REGEXP}" ${SEARCH_PATH} | sed -E 's/[.,;:!?]+$//' | sort -u)
 
         if [ -z "$urls" ]; then
           echo "No URLs found."
