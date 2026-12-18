@@ -70,6 +70,7 @@ runs:
           fi
 
           # Capture curl's exit code, as a failing command would abort the whole script
+          # Note a valid HTTP response (e.g. 200, 404, 502) always results in 0 exit code.
           curl_exit=0
           result=$(curl -s -L -m 10 -o /dev/null -w "%{http_code} %{errormsg}" "$url") || curl_exit=$?
           status_code=${result%% *}
