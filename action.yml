@@ -49,7 +49,7 @@ runs:
 
         echo "------------------------"
 
-        has_404=0
+        has_failure=0
 
         mapfile -t skip_urls_array < <(echo "$SKIP_URLS" | grep -v '^\s*$')
 
@@ -68,14 +68,21 @@ runs:
             continue
           fi
 
-          status_code=$(curl -s -L -m 10 -o /dev/null -w "%{http_code}" "$url")
-          if [ "$status_code" = "404" ]; then
+          # Capture curl's exit code, as a failing command would abort the whole script
+          curl_exit=0
+          result=$(curl -s -L -m 10 -o /dev/null -w "%{http_code} %{errormsg}" "$url") || curl_exit=$?
+          status_code=${result%% *}
+          curl_error=${result#* }
+          if [ "$curl_exit" -eq 28 ]; then
+            echo "[000] ⚠️ TIMEOUT   : $url ($curl_error)"
+          elif [ "$curl_exit" -ne 0 ]; then
+            echo "[000] ❌ ERROR     : $url (curl exit code $curl_exit: $curl_error)"
+            has_failure=1
+          elif [ "$status_code" = "404" ]; then
             echo "[404] ❌ NOT FOUND : $url"
-            has_404=1
+            has_failure=1
           elif [ "$status_code" = "200" ]; then
             echo "[200] ✅ OK        : $url"
-          elif [ "$status_code" = "000" ]; then
-            echo "[000] ⚠️ TIMEOUT   : $url (Failed to connect)"
           else
             echo "[$status_code] ℹ️ OTHER     : $url"
           fi
@@ -83,10 +90,10 @@ runs:
 
         echo "------------------------"
 
-        if [ "$has_404" -eq 0 ]; then
-          echo "✅ Check completed successfully: No 404 errors found."
+        if [ "$has_failure" -eq 0 ]; then
+          echo "✅ Check completed successfully: No 404 or connection errors found."
           exit 0
         fi
 
-        echo "❌ Check completed with failures: One or more 404 errors were detected."
+        echo "❌ Check completed with failures: One or more 404 or connection errors were detected."
         exit 1
